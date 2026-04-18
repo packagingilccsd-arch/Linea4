@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Control de Torque</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #f4f7fc;
+            padding: 1.5rem;
+            color: #1a2c3e;
+        }
+        .contenedor {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #000000, #2c8c55);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .subtitulo {
+            color: #4a627a;
+            border-left: 4px solid #2c8c55;
+            padding-left: 1rem;
+            margin: 0.5rem 0 1.5rem 0;
+            font-weight: 500;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 1.5rem;
+        }
+        .campo {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .campo label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #2c5a6e;
+        }
+        .campo input, .campo select, .campo textarea {
+            padding: 0.7rem 0.9rem;
+            border: 1px solid #cbdbe2;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            background: #fefefe;
+            transition: 0.2s;
+        }
+        .campo input:focus, .campo select:focus, .campo textarea:focus {
+            border-color: #2c8c55;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(44,140,85,0.2);
+        }
+        .torques-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+        }
+        .torque-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+        .torque-item label {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #1e6f3f;
+        }
+        .torque-item input {
+            padding: 0.5rem;
+            border-radius: 12px;
+        }
+        button {
+            background: #1e6f3f;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover {
+            background: #0f5933;
+            transform: scale(0.97);
+        }
+        .btn-secundario {
+            background: #3a6b92;
+        }
+        .btn-secundario:hover {
+            background: #2c5477;
+        }
+        .btn-paginacion {
+            background: #4a627a;
+            padding: 0.5rem 1.2rem;
+            font-size: 0.85rem;
+        }
+        .tabla-wrapper {
+            overflow-x: auto;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            margin-top: 1rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.7rem;
+        }
+        th {
+            background: #eef3fc;
+            padding: 10px 5px;
+            font-weight: 700;
+            color: #1f4e6e;
+        }
+        td {
+            padding: 8px 4px;
+            border-bottom: 1px solid #e2edf2;
+            text-align: center;
+        }
+        .filtros-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+            margin-bottom: 1rem;
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 20px;
+        }
+        .filtro-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 140px;
+        }
+        .filtro-item label {
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .filtro-item input, .filtro-item select {
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid #ccc;
+        }
+        .botones-tabla {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            justify-content: flex-end;
+        }
+        .graficas-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        .grafica-card {
+            background: #f9fafc;
+            border-radius: 20px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .grafica-card h4 {
+            text-align: center;
+            margin-bottom: 0.8rem;
+            color: #2c5a6e;
+        }
+        canvas {
+            max-height: 250px;
+            width: 100%;
+        }
+        .badge-limites {
+            font-size: 0.7rem;
+            background: #f0f4f9;
+            padding: 0.2rem 0.8rem;
+            border-radius: 50px;
+            display: inline-block;
+        }
+        footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.7rem;
+            color: #5f7f9e;
+        }
+        .turno-automatico {
+            background: #eef2fa;
+            font-weight: bold;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-contenido {
+            background: white;
+            padding: 2rem;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .error-banner {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 0.8rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .success-banner {
+            background: #e0f2e9;
+            color: #1e6f3f;
+            padding: 0.8rem;
+            border-radius: 16px;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .flex-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .info-paginacion {
+            font-size: 0.8rem;
+            background: #eef2fa;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <div class="card">
+        <div class="flex-header">
+            <div>
+                <h1>Control de Torque</h1>
+                <div class="subtitulo">Registro y análisis de torques</div>
+            </div>
+            <button id="btnProbarConexion" style="background:#4a627a;">🔌 Probar conexión a la base de datos</button>
+        </div>
+        <div id="statusBanner"></div>
+
+        <form id="formRegistro">
+            <div class="form-grid">
+                <div class="campo"><label>📅 Fecha</label><input type="date" id="fecha" required></div>
+                <div class="campo"><label>⏰ Hora</label><input type="time" id="hora" required></div>
+                <div class="campo"><label>🧑‍💼 Nombre completo</label><input type="text" id="nombre" placeholder="Ej: Carlos Méndez" required></div>
+                <div class="campo"><label>🔄 Turno</label><input type="text" id="turno" readonly class="turno-automatico"></div>
+                <div class="campo"><label>Equipo</label><select id="equipo" required><option value="">Cargando equipos...</option></select></div>
+                <div class="campo"><label>SKU</label><select id="sku" required><option value="">Cargando SKUs...</option></select></div>
+                <div class="campo"><label>Presentación</label><select id="presentacion" required><option value="">Cargando presentaciones...</option></select></div>
+            </div>
+            <div class="campo"><label>Mediciones de Torque (15 cabezales)</label>
+                <div class="torques-grid" id="torquesGrid"></div>
+            </div>
+            <div class="campo"><label>📝 Observaciones</label><textarea id="observaciones" rows="2" placeholder="Incidencias, ajustes..."></textarea></div>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: flex-end;">
+                <button type="submit">✅ Registrar Lote</button>
+                <button type="button" id="btnLimpiar" class="btn-secundario">🧹 Limpiar</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>📋 Historial de registros</h2>
+        <div class="filtros-container">
+            <div class="filtro-item"><label>📅 Fecha desde</label><input type="date" id="filtroFechaInicio"></div>
+            <div class="filtro-item"><label>📅 Fecha hasta</label><input type="date" id="filtroFechaFin"></div>
+            <div class="filtro-item"><label>🔄 Turno</label><select id="filtroTurno"><option value="">Todos</option><option value="TD">TD</option><option value="TN">TN</option></select></div>
+            <div class="filtro-item"><label>🧑‍💼 Nombre</label><input type="text" id="filtroNombre" placeholder="Nombre"></div>
+            <div class="filtro-item"><label>SKU</label><select id="filtroSku"><option value="">Todos los SKU</option></select></div>
+            <div class="filtro-item"><label>Equipo</label><select id="filtroEquipo"><option value="">Todos los equipos</option></select></div>
+            <div class="filtro-item"><label>Presentación</label><select id="filtroPresentacion"><option value="">Todas</option></select></div>
+            <div class="filtro-item"><button type="button" id="btnAplicarFiltros" style="background:#2c5a6e; padding:0.5rem 1rem;">🔍 Filtrar</button></div>
+            <div class="filtro-item"><button type="button" id="btnLimpiarFiltros" class="btn-secundario" style="padding:0.5rem 1rem;">🗑️ Limpiar filtros</button></div>
+        </div>
+
+        <div class="tabla-wrapper">
+            <table id="tablaRegistros">
+                <thead><tr><th>Fecha/Hora</th><th>Nombre</th><th>Turno</th><th>Equipo</th><th>SKU</th><th>Presentación</th><th>Torques (psi)</th><th>Observaciones</th><th>Acciones</th></tr></thead>
+                <tbody id="cuerpoTabla"><tr><td colspan="9" style="text-align:center">Cargando...</td></tr></tbody>
+            </table>
+        </div>
+        <div class="botones-tabla">
+            <button id="btnMasDatos" class="btn-paginacion">➕ 5 datos más</button>
+            <button id="btnVerTodos" class="btn-paginacion">📋 Ver todos</button>
+            <span id="infoPaginacion" class="info-paginacion">Mostrando 0 de 0 registros</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Gráficas de torques</h2>
+        <div class="filtro-grafico" style="display:flex; gap:1rem; align-items:center; margin-bottom:1rem;">
+            <label>📈 Refrescar gráfica con datos actuales de la tabla</label>
+            <button id="btnActualizarGraficas" style="background:#2c5a6e;">🔄 Actualizar gráficas</button>
+        </div>
+        <div class="graficas-container" id="graficasContainer"></div>
+        <div class="badge-limites">Límites: 8-20 psi | Nominal: 14 psi</div>
+    </div>
+    <footer>✅ Sistema de torque</footer>
+</div>
+
+<div id="passwordModal" class="modal">
+    <div class="modal-contenido">
+        <h3>🔐 Autorización</h3>
+        <p>Contraseña para editar/eliminar</p>
+        <input type="password" id="modalPassword" placeholder="Contraseña">
+        <div style="margin-top: 1rem;"><button id="btnConfirmarPassword">Confirmar</button><button id="btnCancelarPassword" class="btn-secundario">Cancelar</button></div>
+    </div>
+</div>
+
+<script>
+
+//esta es la base de datos que se necesita cambiar por la propia que usaran
+    const firebaseConfig = {
+        apiKey: "AIzaSyDNeTi4GoE44GhLI5uRcsG-unctq9mpPl0",
+        authDomain: "linea4-dac96.firebaseapp.com",
+        databaseURL: "https://linea4-dac96-default-rtdb.firebaseio.com",
+        projectId: "linea4-dac96",
+        storageBucket: "linea4-dac96.firebasestorage.app",
+        messagingSenderId: "476975545457",
+        appId: "1:476975545457:web:ba163a210461bdde0a6fd0"
+    };
+    let database = null, firebaseListo = false;
+    try {
+        firebase.initializeApp(firebaseConfig);
+        database = firebase.database();
+        firebaseListo = true;
+    } catch(e) { console.error(e); firebaseListo = false; }
+
+    const LIMITE_INF = 8, LIMITE_SUP = 20, NOMINAL = 14;
+    const CLAVE_AUTORIZACION = "Linea426";//Contraseña se puede editar solo cambia la contraseña que estan en parentesis
+    let registrosGlobales = [];   
+    let registrosFiltrados = [];
+    let currentLimit = 5;
+    let modoVerTodos = false;
+    let charts = [];
+    
+    let equiposOpciones = [];
+    let skusOpciones = [];
+    let presentacionesOpciones = [];
+
+    const torquesGrid = document.getElementById('torquesGrid');
+    for (let i = 1; i <= 15; i++) {
+        const div = document.createElement('div');
+        div.className = 'torque-item';
+        div.innerHTML = `<label>🔩 Torque ${i} (psi)</label><input type="number" step="any" id="torque${i}" placeholder="Ej: 14.5" required>`;
+        torquesGrid.appendChild(div);
+    }
+
+    function cargarCatalogosDesdeFirebase() {
+        if (!firebaseListo || !database) {
+            equiposOpciones = ["Llenadora A1", "Llenadora A2", "Tapadora B1"];
+            skusOpciones = ["REF-TORQUE-001", "REF-TORQUE-002", "SABOR-COLA"];
+            presentacionesOpciones = ["1.25L", "500ML", "1.5L", "2.0L", "2.5L"];
+            actualizarSelectoresCatalogo();
+            actualizarFiltrosCatalogos();
+            return;
+        }
+        database.ref('inventory_final_v2').once('value', (snapshot) => {
+            const data = snapshot.val();
+            if(data) {
+                const items = Object.values(data);
+                equiposOpciones = items.filter(i => i.type === 'team').map(i => i.value);
+                skusOpciones = items.filter(i => i.type === 'sku').map(i => i.value);
+                presentacionesOpciones = items.filter(i => i.type === 'presentacion').map(i => i.value);
+            } else {
+                equiposOpciones = ["Llenadora A1", "Llenadora A2", "Tapadora B1"];
+                skusOpciones = ["REF-TORQUE-001", "REF-TORQUE-002", "SABOR-COLA"];
+                presentacionesOpciones = ["1.25L", "500ML", "1.5L", "2.0L", "2.5L"];
+            }
+            actualizarSelectoresCatalogo();
+            actualizarFiltrosCatalogos();
+        }).catch(() => {
+            equiposOpciones = ["Llenadora A1", "Llenadora A2", "Tapadora B1"];
+            skusOpciones = ["REF-TORQUE-001", "REF-TORQUE-002", "SABOR-COLA"];
+            presentacionesOpciones = ["1.25L", "500ML", "1.5L", "2.0L", "2.5L"];
+            actualizarSelectoresCatalogo();
+            actualizarFiltrosCatalogos();
+        });
+    }
+
+    function actualizarSelectoresCatalogo() {
+        const equipoSelect = document.getElementById('equipo');
+        const skuSelect = document.getElementById('sku');
+        const presentacionSelect = document.getElementById('presentacion');
+        
+        equipoSelect.innerHTML = '<option value="">Seleccione equipo</option>';
+        equiposOpciones.forEach(eq => {
+            const option = document.createElement('option');
+            option.value = eq;
+            option.textContent = eq;
+            equipoSelect.appendChild(option);
+        });
+        
+        skuSelect.innerHTML = '<option value="">Seleccione SKU</option>';
+        skusOpciones.forEach(sku => {
+            const option = document.createElement('option');
+            option.value = sku;
+            option.textContent = sku;
+            skuSelect.appendChild(option);
+        });
+        
+        presentacionSelect.innerHTML = '<option value="">Seleccione presentación</option>';
+        presentacionesOpciones.forEach(pres => {
+            const option = document.createElement('option');
+            option.value = pres;
+            option.textContent = pres;
+            presentacionSelect.appendChild(option);
+        });
+    }
+
+    function actualizarFiltrosCatalogos() {
+        const filtroSku = document.getElementById('filtroSku');
+        const filtroEquipo = document.getElementById('filtroEquipo');
+        const filtroPresentacion = document.getElementById('filtroPresentacion');
+        
+        filtroSku.innerHTML = '<option value="">Todos los SKU</option>';
+        skusOpciones.forEach(sku => {
+            const option = document.createElement('option');
+            option.value = sku;
+            option.textContent = sku;
+            filtroSku.appendChild(option);
+        });
+        
+        filtroEquipo.innerHTML = '<option value="">Todos los equipos</option>';
+        equiposOpciones.forEach(eq => {
+            const option = document.createElement('option');
+            option.value = eq;
+            option.textContent = eq;
+            filtroEquipo.appendChild(option);
+        });
+        
+        filtroPresentacion.innerHTML = '<option value="">Todas</option>';
+        presentacionesOpciones.forEach(pres => {
+            const option = document.createElement('option');
+            option.value = pres;
+            option.textContent = pres;
+            filtroPresentacion.appendChild(option);
+        });
+    }
+
+    function calcularTurno(horaStr) {
+        if (!horaStr) return "—";
+        let [horas, minutos] = horaStr.split(":").map(Number);
+        let horaNum = horas + minutos / 60;
+        return (horaNum >= 6 && horaNum < 18) ? "TD" : "TN";
+    }
+    const horaInput = document.getElementById('hora');
+    const turnoField = document.getElementById('turno');
+    function actualizarTurno() { turnoField.value = horaInput.value ? calcularTurno(horaInput.value) : ""; }
+    horaInput.addEventListener('input', actualizarTurno);
+    horaInput.addEventListener('change', actualizarTurno);
+
+    function obtenerTorquesArray() {
+        let torques = [];
+        for (let i = 1; i <= 15; i++) {
+            const val = parseFloat(document.getElementById(`torque${i}`).value);
+            if (isNaN(val)) return null;
+            torques.push(val);
+        }
+        return torques;
+    }
+
+    function obtenerRegistroForm() {
+        const fecha = document.getElementById('fecha').value;
+        let hora = document.getElementById('hora').value || "12:00";
+        const nombre = document.getElementById('nombre').value.trim();
+        const equipo = document.getElementById('equipo').value;
+        const sku = document.getElementById('sku').value;
+        const presentacion = document.getElementById('presentacion').value;
+        const observaciones = document.getElementById('observaciones').value || "";
+        const torques = obtenerTorquesArray();
+        if (!fecha || !nombre || !equipo || !sku || !presentacion) { alert("Complete todos los campos obligatorios"); return null; }
+        if (!torques) { alert("Complete los 15 valores de torque"); return null; }
+        const turno = calcularTurno(hora);
+        const promedio = torques.reduce((a,b) => a+b,0)/15;
+        return { id: Date.now() + "_" + Math.random().toString(36).substr(2,8), fecha, hora, nombre, turno, equipo, sku, presentacion, torques, promedio: Math.round(promedio*10)/10, observaciones, timestamp: Date.now() };
+    }
+
+    async function guardarRegistro(registro) {
+        if (!firebaseListo || !database) { alert("Firebase no disponible"); return false; }
+        try { await database.ref('torqueRegistros/' + registro.id).set(registro); mostrarMensaje("Guardado", "success"); return true; } 
+        catch(e) { mostrarMensaje("Error: "+e.message, "error"); return false; }
+    }
+    async function actualizarRegistro(registro) {
+        if (!firebaseListo) return false;
+        try { await database.ref('torqueRegistros/' + registro.id).set(registro); return true; } catch(e) { return false; }
+    }
+    async function eliminarRegistroPorId(id) {
+        if (!firebaseListo) return;
+        try { await database.ref('torqueRegistros/' + id).remove(); await cargarRegistros(); } catch(e) { alert("Error al eliminar"); }
+    }
+
+    async function cargarRegistros() {
+        if (!firebaseListo || !database) { registrosGlobales = []; actualizarFiltrosYTabla(); return; }
+        try {
+            const snapshot = await database.ref('torqueRegistros').once('value');
+            const data = snapshot.val();
+            registrosGlobales = data ? Object.values(data).sort((a,b)=> (a.timestamp||0)-(b.timestamp||0)) : [];
+            mostrarMensaje(`Cargados ${registrosGlobales.length} registros`, "success");
+        } catch(e) { registrosGlobales = []; mostrarMensaje("Error de permisos Firebase", "error"); }
+        actualizarFiltrosYTabla();
+    }
+
+    function aplicarFiltros() {
+        const fechaInicio = document.getElementById('filtroFechaInicio').value;
+        const fechaFin = document.getElementById('filtroFechaFin').value;
+        const turno = document.getElementById('filtroTurno').value;
+        const nombreFiltro = document.getElementById('filtroNombre').value.trim().toLowerCase();
+        const skuFiltro = document.getElementById('filtroSku').value;
+        const equipoFiltro = document.getElementById('filtroEquipo').value;
+        const presentacionFiltro = document.getElementById('filtroPresentacion').value;
+
+        registrosFiltrados = registrosGlobales.filter(reg => {
+            if (fechaInicio && reg.fecha < fechaInicio) return false;
+            if (fechaFin && reg.fecha > fechaFin) return false;
+            if (turno && reg.turno !== turno) return false;
+            if (nombreFiltro && !reg.nombre.toLowerCase().includes(nombreFiltro)) return false;
+            if (skuFiltro && reg.sku !== skuFiltro) return false;
+            if (equipoFiltro && reg.equipo !== equipoFiltro) return false;
+            if (presentacionFiltro && reg.presentacion !== presentacionFiltro) return false;
+            return true;
+        });
+        registrosFiltrados.sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
+        return registrosFiltrados;
+    }
+
+    function actualizarTablaConPaginacion() {
+        const tbody = document.getElementById('cuerpoTabla');
+        const datosAMostrar = modoVerTodos ? registrosFiltrados : registrosFiltrados.slice(0, currentLimit);
+        if (!datosAMostrar.length) { tbody.innerHTML = '<tr><td colspan="9">No hay registros con los filtros actuales</td></tr>'; document.getElementById('infoPaginacion').innerText = `Mostrando 0 de 0 registros`; return; }
+        
+        tbody.innerHTML = "";
+        datosAMostrar.forEach(reg => {
+            const fechaHora = `${reg.fecha} ${reg.hora}`;
+            const torquesStr = reg.torques.map(t => t.toFixed(1)).join(' / ');
+            const fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td style="white-space:nowrap">${fechaHora}</td>
+                <td>${escapeHtml(reg.nombre)}</td>
+                <td>${reg.turno}</td>
+                <td>${escapeHtml(reg.equipo)}</td>
+                <td>${escapeHtml(reg.sku)}</td>
+                <td>${escapeHtml(reg.presentacion)}</td>
+                <td style="font-size:0.65rem;">${torquesStr}</td>
+                <td>${escapeHtml(reg.observaciones || "—")}</td>
+                <td><button class="btn-editar" data-id="${reg.id}" style="background:#2c5a6e; padding:4px 8px;">✏️</button>
+                    <button class="btn-eliminar" data-id="${reg.id}" style="background:#b91c1c; padding:4px 8px;">🗑️</button></td>
+            `;
+            tbody.appendChild(fila);
+        });
+        const totalMostrados = datosAMostrar.length;
+        document.getElementById('infoPaginacion').innerText = `Mostrando ${totalMostrados} de ${registrosFiltrados.length} registros (filtrados)`;
+
+        document.querySelectorAll('.btn-editar').forEach(btn => {
+            btn.addEventListener('click', () => { const id = btn.getAttribute('data-id'); const reg = registrosGlobales.find(r=>r.id===id); if(reg) mostrarModal((ok)=> { if(ok) editarRegistro(reg); }); });
+        });
+        document.querySelectorAll('.btn-eliminar').forEach(btn => {
+            btn.addEventListener('click', () => { const id = btn.getAttribute('data-id'); mostrarModal(async (ok)=> { if(ok && confirm("¿Eliminar?")) await eliminarRegistroPorId(id); }); });
+        });
+    }
+
+    function actualizarFiltrosYTabla() {
+        aplicarFiltros();
+        currentLimit = 5;
+        modoVerTodos = false;
+        actualizarTablaConPaginacion();
+        actualizarGraficas();
+    }
+
+    function mostrarMensaje(msg, tipo) {
+        const banner = document.getElementById('statusBanner');
+        banner.innerHTML = `<div class="${tipo==='error'?'error-banner':'success-banner'}">${msg}</div>`;
+        setTimeout(()=>{ if(banner.innerHTML.includes(msg)) banner.innerHTML=''; }, 3500);
+    }
+
+    async function probarConexion() {
+        if(!firebaseListo){ mostrarMensaje("Firebase no iniciado","error"); return; }
+        try{ await database.ref('test_torque').set({prueba:Date.now()}); await database.ref('test_torque').remove(); mostrarMensaje("✅ Conexión exitosa","success"); } catch(e){ mostrarMensaje("Error: "+e.message,"error"); }
+    }
+
+    function mostrarModal(callback) {
+        const modal = document.getElementById('passwordModal');
+        const inputPass = document.getElementById('modalPassword');
+        inputPass.value = '';
+        modal.style.display = 'flex';
+        const confirmar = () => { if(inputPass.value === CLAVE_AUTORIZACION) { modal.style.display='none'; callback(true); } else { alert("Contraseña incorrecta"); modal.style.display='none'; callback(false); } };
+        const cancelar = () => { modal.style.display='none'; callback(false); };
+        document.getElementById('btnConfirmarPassword').onclick = confirmar;
+        document.getElementById('btnCancelarPassword').onclick = cancelar;
+    }
+
+    function editarRegistro(registro) {
+        document.getElementById('fecha').value = registro.fecha;
+        document.getElementById('hora').value = registro.hora;
+        document.getElementById('nombre').value = registro.nombre;
+        document.getElementById('equipo').value = registro.equipo;
+        document.getElementById('sku').value = registro.sku;
+        document.getElementById('presentacion').value = registro.presentacion;
+        document.getElementById('observaciones').value = registro.observaciones || "";
+        for(let i=1;i<=15;i++) document.getElementById(`torque${i}`).value = registro.torques[i-1];
+        actualizarTurno();
+        const form = document.getElementById('formRegistro');
+        const tempHandler = async (e) => {
+            e.preventDefault();
+            const fecha = document.getElementById('fecha').value, hora = document.getElementById('hora').value||"12:00";
+            const nombre = document.getElementById('nombre').value.trim(), equipo = document.getElementById('equipo').value, sku = document.getElementById('sku').value, presentacion = document.getElementById('presentacion').value;
+            const observaciones = document.getElementById('observaciones').value || "";
+            const torques = obtenerTorquesArray();
+            if(!fecha||!nombre||!equipo||!sku||!presentacion) { alert("Complete campos"); return; }
+            if(!torques) { alert("Complete 15 torques"); return; }
+            const turno = calcularTurno(hora);
+            const promedio = torques.reduce((a,b)=>a+b,0)/15;
+            const actualizado = {...registro, fecha, hora, nombre, turno, equipo, sku, presentacion, torques, promedio:Math.round(promedio*10)/10, observaciones, timestamp:Date.now()};
+            if(await actualizarRegistro(actualizado)){ alert("Actualizado"); await cargarRegistros(); limpiarFormulario(); form.removeEventListener('submit', tempHandler); form.addEventListener('submit', formSubmitHandler); }
+            else alert("Error al actualizar");
+        };
+        form.removeEventListener('submit', formSubmitHandler);
+        form.addEventListener('submit', tempHandler);
+        window.tempEdit = tempHandler;
+        alert("Modo edición: modifique y presione Registrar");
+    }
+
+    async function formSubmitHandler(e) {
+        e.preventDefault();
+        const nuevo = obtenerRegistroForm();
+        if(!nuevo) return;
+        if(await guardarRegistro(nuevo)) { await cargarRegistros(); limpiarFormulario(); }
+    }
+    const formElement = document.getElementById('formRegistro');
+    formElement.addEventListener('submit', formSubmitHandler);
+
+    function limpiarFormulario() {
+        document.getElementById('nombre').value = ''; 
+        if(document.getElementById('equipo').options.length > 0) document.getElementById('equipo').value = '';
+        if(document.getElementById('sku').options.length > 0) document.getElementById('sku').value = '';
+        if(document.getElementById('presentacion').options.length > 0) document.getElementById('presentacion').value = '';
+        document.getElementById('observaciones').value = '';
+        for(let i=1;i<=15;i++) document.getElementById(`torque${i}`).value = '';
+        if(!document.getElementById('fecha').value) document.getElementById('fecha').value = new Date().toISOString().slice(0,10);
+        actualizarTurno();
+        if(window.tempEdit) { formElement.removeEventListener('submit', window.tempEdit); formElement.addEventListener('submit', formSubmitHandler); window.tempEdit=null; }
+    }
+
+    function actualizarGraficas() {
+        const container = document.getElementById('graficasContainer');
+        container.innerHTML = '';
+        charts.forEach(ch => { if(ch) ch.destroy(); });
+        charts = [];
+        const datosParaGrafica = registrosFiltrados;
+        if(datosParaGrafica.length === 0) { container.innerHTML = '<div style="text-align:center; padding:2rem;">Sin datos con filtros actuales</div>'; return; }
+        for(let cabezal=1; cabezal<=15; cabezal++) {
+            const card = document.createElement('div'); card.className = 'grafica-card';
+            card.innerHTML = `<h4>🔩 Cabezal ${cabezal}</h4><canvas id="chart${cabezal}"></canvas><div style="font-size:0.7rem; text-align:center;">${datosParaGrafica.length} registros</div>`;
+            container.appendChild(card);
+            const ctx = document.getElementById(`chart${cabezal}`).getContext('2d');
+            const etiquetas = datosParaGrafica.map(reg => `${reg.fecha.slice(5)} ${reg.hora.slice(0,5)}`);
+            const valores = datosParaGrafica.map(reg => reg.torques[cabezal-1]);
+            const colores = valores.map(v => (v>=LIMITE_INF && v<=LIMITE_SUP) ? '#2c8c55' : '#dc6b4a');
+            const chart = new Chart(ctx, {
+                type: 'line', data: { labels: etiquetas, datasets: [
+                    { label: `Torque Cabezal ${cabezal}`, data: valores, type: 'scatter', backgroundColor: colores, borderColor: '#2c8c55', borderWidth: 1, pointRadius: 4, showLine: true, tension: 0.2 },
+                    { label: 'Límite Inferior (8)', data: Array(valores.length).fill(LIMITE_INF), type: 'line', borderColor: '#dc6b4a', borderWidth: 2, borderDash: [5,5], pointRadius: 0, fill: false },
+                    { label: 'Límite Superior (20)', data: Array(valores.length).fill(LIMITE_SUP), type: 'line', borderColor: '#dc6b4a', borderWidth: 2, borderDash: [5,5], pointRadius: 0, fill: false },
+                    { label: 'Nominal (14)', data: Array(valores.length).fill(NOMINAL), type: 'line', borderColor: '#4a8dcf', borderWidth: 1.5, borderDash: [8,4], pointRadius: 0, fill: false }
+                ] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position:'top', labels:{font:{size:9}} } }, scales: { x: { ticks: { autoSkip: true, maxRotation: 45, font:{size:8} } }, y: { min:0, max:30, title:{display:true, text:'psi'} } } } });
+            charts.push(chart);
+        }
+    }
+
+    document.getElementById('btnMasDatos').addEventListener('click', () => {
+        if(modoVerTodos) return;
+        currentLimit += 5;
+        if(currentLimit >= registrosFiltrados.length) { currentLimit = registrosFiltrados.length; modoVerTodos = true; }
+        actualizarTablaConPaginacion();
+    });
+    document.getElementById('btnVerTodos').addEventListener('click', () => { modoVerTodos = true; actualizarTablaConPaginacion(); });
+    document.getElementById('btnAplicarFiltros').addEventListener('click', () => { actualizarFiltrosYTabla(); });
+    document.getElementById('btnLimpiarFiltros').addEventListener('click', () => {
+        document.getElementById('filtroFechaInicio').value = ''; document.getElementById('filtroFechaFin').value = '';
+        document.getElementById('filtroTurno').value = ''; document.getElementById('filtroNombre').value = '';
+        document.getElementById('filtroSku').value = ''; document.getElementById('filtroEquipo').value = '';
+        document.getElementById('filtroPresentacion').value = '';
+        actualizarFiltrosYTabla();
+    });
+    document.getElementById('btnActualizarGraficas').addEventListener('click', () => actualizarGraficas());
+    document.getElementById('btnLimpiar').addEventListener('click', limpiarFormulario);
+    document.getElementById('btnProbarConexion').addEventListener('click', probarConexion);
+    function escapeHtml(str){ if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    function iniciar() { 
+        const hoy = new Date().toISOString().slice(0,10);
+        if(!document.getElementById('fecha').value) document.getElementById('fecha').value = hoy;
+        actualizarTurno(); 
+        cargarCatalogosDesdeFirebase();
+        cargarRegistros();
+    }
+    iniciar();
+</script>
+</body>
+</html>

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Gestión de datos</title>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.3rem;
+            background: linear-gradient(135deg, #1a2a3a, #0f2b3d);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .header p {
+            color: #2c3e50;
+            font-weight: 500;
+            margin-top: 0.4rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            transition: transform 0.2s ease;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+        }
+
+        .form-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #1f3b4c;
+            border-left: 7px solid #f39c12;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .selector-group {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+            background: #f8fafc;
+            padding: 1rem 1.5rem;
+            border-radius: 3rem;
+            align-items: center;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            background: white;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+
+        .radio-option.selected {
+            background: #1f3b4c;
+            color: white;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+        }
+
+        .radio-option input {
+            accent-color: #f39c12;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .radio-option label {
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .input-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-bottom: 1.8rem;
+        }
+
+        .input-field label {
+            font-weight: 700;
+            color: #1e2f3a;
+            font-size: 0.95rem;
+        }
+
+        .input-field input {
+            padding: 0.9rem 1.2rem;
+            border-radius: 1.5rem;
+            border: 1.5px solid #cfdfed;
+            font-size: 1rem;
+            transition: 0.2s;
+            background: white;
+            outline: none;
+        }
+
+        .input-field input:focus {
+            border-color: #f39c12;
+            box-shadow: 0 0 0 3px rgba(243,156,18,0.2);
+        }
+
+        .btn {
+            border: none;
+            background: #1f3b4c;
+            color: white;
+            padding: 0.8rem 1.8rem;
+            border-radius: 2.5rem;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn-primary {
+            background: #e67e22;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #d35400;
+            transform: scale(0.98);
+        }
+
+        .tables-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+
+        .table-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .table-header {
+            background: #1f3b4c;
+            color: white;
+            padding: 1rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .table-header.sku-header {
+            background: #2980b9;
+        }
+
+        .table-header.team-header {
+            background: #e67e22;
+        }
+
+        .table-header.presentacion-header {
+            background: #27ae60;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: #ecf0f1;
+            color: #2c3e50;
+            padding: 0.8rem;
+            font-weight: 600;
+            text-align: left;
+            border-bottom: 2px solid #bdc3c7;
+        }
+
+        .data-table td {
+            padding: 0.8rem;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        .data-table tr:hover {
+            background: #fef9e6;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .icon-btn {
+            border: none;
+            padding: 0.4rem 0.9rem;
+            border-radius: 1.5rem;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: 0.1s;
+        }
+
+        .edit-btn {
+            background: #f39c12;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .edit-btn:hover, .delete-btn:hover {
+            filter: brightness(0.9);
+            transform: scale(1.02);
+        }
+
+        .empty-row {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 2rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 450px;
+            width: 90%;
+            border-radius: 2rem;
+            padding: 2rem;
+            box-shadow: 0 30px 40px rgba(0,0,0,0.3);
+            animation: fadeUp 0.2s ease;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal h3 {
+            margin-bottom: 1rem;
+            color: #1e2f3a;
+        }
+
+        .modal input {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 1rem 0;
+            border-radius: 1rem;
+            border: 1px solid #ccc;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.8rem;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: #4b6a7c;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            .card {
+                padding: 1.2rem;
+            }
+            .tables-container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <div class="header">
+        <h1>Registros de datos</h1>
+        <p>Registra nuevos registros de sabores, equipos y presentaciones</p>
+    </div>
+
+    <div class="card">
+        <div class="form-title"> Nuevo registro</div>
+        <div class="selector-group" id="typeSelector">
+            <div class="radio-option selected" data-type="sku">
+                <input type="radio" name="recordType" id="radioSku" value="sku" checked> 
+                <label for="radioSku"> SKU / Sabor</label>
+            </div>
+            <div class="radio-option" data-type="team">
+                <input type="radio" name="recordType" id="radioTeam" value="team"> 
+                <label for="radioTeam"> Nombre de Equipo</label>
+            </div>
+            <div class="radio-option" data-type="presentacion">
+                <input type="radio" name="recordType" id="radioPresentacion" value="presentacion"> 
+                <label for="radioPresentacion"> Presentación</label>
+            </div>
+        </div>
+
+        <div class="input-field">
+            <label id="dynamicLabel"> Nombre del Sabor o SKU:</label>
+            <input type="text" id="itemValueInput" placeholder="Ej: Coca-Cola" autocomplete="off">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+            <button id="registerBtn" class="btn btn-primary">➕ Registrar</button>
+        </div>
+    </div>
+
+    <div class="tables-container">
+        <div class="table-section">
+            <div class="table-header sku-header">
+                 SKU / SABORES
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="skuTable">
+                    <thead>
+                        <tr><th>Valor (Sabor/SKU)</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody id="skuTableBody">
+                        <tr><td colspan="2" class="empty-row">Cargando sabores...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <div class="table-header team-header">
+                 NOMBRES DE EQUIPO
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="teamTable">
+                    <thead>
+                        <tr><th>Nombre del Equipo</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody id="teamTableBody">
+                        <tr><td colspan="2" class="empty-row">Cargando equipos...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <div class="table-header presentacion-header">
+                 PRESENTACIÓN
+            </div>
+            <div class="table-wrapper">
+                <table class="data-table" id="presentacionTable">
+                    <thead>
+                        <tr><th>Presentación</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody id="presentacionTableBody">
+                        <tr><td colspan="2" class="empty-row">Cargando presentaciones...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        🔐 Editar/Eliminar requiere contraseña: <strong>*******</strong>
+    </div>
+</div>
+
+<div id="passwordModal" class="modal">
+    <div class="modal-content">
+        <h3>🔒 Verificación requerida</h3>
+        <p>Ingrese la contraseña para continuar</p>
+        <input type="password" id="modalPassword" placeholder="Contraseña" autocomplete="off">
+        <div class="modal-buttons">
+            <button id="modalCancelBtn" class="btn" style="background:#95a5a6;">Cancelar</button>
+            <button id="modalConfirmBtn" class="btn btn-primary">Autorizar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    //se necesita cambiar esta base de datos con las que se llevara.
+    const firebaseConfig = {
+        apiKey: "AIzaSyDNeTi4GoE44GhLI5uRcsG-unctq9mpPl0",
+        authDomain: "linea4-dac96.firebaseapp.com",
+        databaseURL: "https://linea4-dac96-default-rtdb.firebaseio.com",
+        projectId: "linea4-dac96",
+        storageBucket: "linea4-dac96.firebasestorage.app",
+        messagingSenderId: "476975545457",
+        appId: "1:476975545457:web:ba163a210461bdde0a6fd0"
+    };
+    
+    let database;
+    let isFirebaseInitialized = false;
+    
+    try {
+        firebase.initializeApp(firebaseConfig);
+        database = firebase.database();
+        isFirebaseInitialized = true;
+        console.log("Firebase conectado");
+    } catch(e) {
+        console.error("Error Firebase:", e);
+        simulateLocalDB();
+    }
+    
+    let localData = [];
+    
+    function simulateLocalDB() {
+        if (database) return;
+        isFirebaseInitialized = false;
+        const stored = localStorage.getItem("inventory_final_v2");
+        if(stored) {
+            localData = JSON.parse(stored);
+        } else {
+            localData = [
+                { id: "1", type: "sku", value: "Fresa Explosiva", createdAt: Date.now() },
+                { id: "2", type: "sku", value: "Vainilla Premium", createdAt: Date.now() },
+                { id: "3", type: "team", value: "Los Halcones Dorados", createdAt: Date.now() },
+                { id: "4", type: "team", value: "Tiburones FC", createdAt: Date.now() },
+                { id: "5", type: "presentacion", value: "Botella 500ml", createdAt: Date.now() },
+                { id: "6", type: "presentacion", value: "Lata 355ml", createdAt: Date.now() }
+            ];
+        }
+        renderAllTables();
+    }
+    
+    function saveLocalData() {
+        if(!isFirebaseInitialized) {
+            localStorage.setItem("inventory_final_v2", JSON.stringify(localData));
+        }
+    }
+    
+    const radioSku = document.getElementById('radioSku');
+    const radioTeam = document.getElementById('radioTeam');
+    const radioPresentacion = document.getElementById('radioPresentacion');
+    const itemValueInput = document.getElementById('itemValueInput');
+    const registerBtn = document.getElementById('registerBtn');
+    const dynamicLabel = document.getElementById('dynamicLabel');
+    const skuTableBody = document.getElementById('skuTableBody');
+    const teamTableBody = document.getElementById('teamTableBody');
+    const presentacionTableBody = document.getElementById('presentacionTableBody');
+    
+    let selectedType = "sku";
+    
+    function updateTypeUI() {
+        if (selectedType === "sku") {
+            dynamicLabel.innerHTML = " SKU / Sabor (ej: Coca-Cola)";
+            itemValueInput.placeholder = "Ej: Coca-Cola";
+        } else if (selectedType === "team") {
+            dynamicLabel.innerHTML = " Nombre de Equipo";
+            itemValueInput.placeholder = "Ej: Nombres de equipos autonomos";
+        } else if (selectedType === "presentacion") {
+            dynamicLabel.innerHTML = " Presentación";
+            itemValueInput.placeholder = "Ej: 500ML, 1.25L";
+        }
+        document.querySelectorAll('.radio-option').forEach(opt => {
+            const typeAttr = opt.getAttribute('data-type');
+            if(typeAttr === selectedType) opt.classList.add('selected');
+            else opt.classList.remove('selected');
+        });
+    }
+    
+    radioSku.addEventListener('change', () => { selectedType = "sku"; updateTypeUI(); });
+    radioTeam.addEventListener('change', () => { selectedType = "team"; updateTypeUI(); });
+    radioPresentacion.addEventListener('change', () => { selectedType = "presentacion"; updateTypeUI(); });
+    updateTypeUI();
+    
+    function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+    }
+    
+    async function registerItem() {
+        let value = itemValueInput.value.trim();
+        if(value === "") {
+            alert("❌ Escribe un valor válido");
+            return;
+        }
+        
+        let newItem = {
+            id: generateId(),
+            type: selectedType,
+            value: value,
+            createdAt: Date.now()
+        };
+        
+        if(isFirebaseInitialized && database) {
+            try {
+                await database.ref('inventory_final_v2/' + newItem.id).set(newItem);
+                itemValueInput.value = "";
+            } catch(error) {
+                alert("Error guardando: " + error.message);
+            }
+        } else {
+            localData.push(newItem);
+            saveLocalData();
+            renderAllTables();
+            itemValueInput.value = "";
+        }
+    }
+    
+    registerBtn.addEventListener('click', registerItem);
+    itemValueInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') registerItem(); });
+    
+    let pendingAction = null;
+    let pendingItemId = null;
+    let pendingNewValue = null;
+    
+    const modal = document.getElementById('passwordModal');
+    const modalPassword = document.getElementById('modalPassword');
+    const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    
+    function closeModal() {
+        modal.style.display = 'none';
+        modalPassword.value = "";
+        pendingAction = null;
+        pendingItemId = null;
+        pendingNewValue = null;
+    }
+    
+    function openModal(action, itemId, newVal = null) {
+        pendingAction = action;
+        pendingItemId = itemId;
+        pendingNewValue = newVal;
+        modal.style.display = 'flex';
+        modalPassword.value = "";
+        modalPassword.focus();
+    }
+    
+    modalConfirmBtn.addEventListener('click', async () => {
+        const pwd = modalPassword.value;
+        if(pwd !== "Linea426") {//aqui se cambia la contraseña, es la que se encuentra cerrada por ""
+            alert("⛔ Contraseña incorrecta");
+            closeModal();
+            return;
+        }
+        if(pendingAction === 'delete') {
+            await performDelete(pendingItemId);
+        } else if(pendingAction === 'edit') {
+            await performEdit(pendingItemId, pendingNewValue);
+        }
+        closeModal();
+    });
+    
+    modalCancelBtn.addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => { if(e.target === modal) closeModal(); });
+    
+    async function performDelete(id) {
+        if(isFirebaseInitialized && database) {
+            try {
+                await database.ref('inventory_final_v2/' + id).remove();
+            } catch(err) { alert("Error: "+err.message); }
+        } else {
+            localData = localData.filter(item => item.id !== id);
+            saveLocalData();
+            renderAllTables();
+        }
+    }
+    
+    async function performEdit(id, newValue) {
+        if(!newValue || newValue.trim() === "") {
+            alert("El valor no puede estar vacío");
+            return;
+        }
+        if(isFirebaseInitialized && database) {
+            try {
+                const itemRef = database.ref('inventory_final_v2/' + id);
+                const snapshot = await itemRef.get();
+                if(snapshot.exists()) {
+                    const existing = snapshot.val();
+                    existing.value = newValue.trim();
+                    existing.updatedAt = Date.now();
+                    await itemRef.update({ value: existing.value, updatedAt: existing.updatedAt });
+                }
+            } catch(err) { alert("Error editando: "+err.message); }
+        } else {
+            const index = localData.findIndex(i => i.id === id);
+            if(index !== -1) {
+                localData[index].value = newValue.trim();
+                localData[index].updatedAt = Date.now();
+                saveLocalData();
+                renderAllTables();
+            }
+        }
+    }
+    
+    function requestDelete(id) {
+        openModal('delete', id);
+    }
+    
+    function requestEdit(item) {
+        const newVal = prompt("✏️ Editar valor:", item.value);
+        if(newVal !== null && newVal.trim() !== "") {
+            openModal('edit', item.id, newVal.trim());
+        } else if(newVal !== null && newVal.trim() === "") {
+            alert("El valor no puede quedar vacío");
+        }
+    }
+    
+    function renderAllTables() {
+        let items = [];
+        if(isFirebaseInitialized && database) {
+            return;
+        } else {
+            items = [...localData];
+        }
+        
+        const skuItems = items.filter(item => item.type === 'sku').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const teamItems = items.filter(item => item.type === 'team').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const presentacionItems = items.filter(item => item.type === 'presentacion').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+        
+        if(skuItems.length === 0) {
+            skuTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay sabores registrados</td></tr>';
+        } else {
+            skuTableBody.innerHTML = '';
+            skuItems.forEach(item => {
+                const row = document.createElement('tr');
+                const valueCell = document.createElement('td');
+                valueCell.textContent = item.value;
+                valueCell.style.fontWeight = "500";
+                const actionsCell = document.createElement('td');
+                actionsCell.className = "action-btns";
+                const editBtn = document.createElement('button');
+                editBtn.textContent = "✏️ Editar";
+                editBtn.className = "icon-btn edit-btn";
+                editBtn.addEventListener('click', () => requestEdit(item));
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = "🗑️ Eliminar";
+                deleteBtn.className = "icon-btn delete-btn";
+                deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+                row.appendChild(valueCell);
+                row.appendChild(actionsCell);
+                skuTableBody.appendChild(row);
+            });
+        }
+        
+        if(teamItems.length === 0) {
+            teamTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay equipos registrados</td></tr>';
+        } else {
+            teamTableBody.innerHTML = '';
+            teamItems.forEach(item => {
+                const row = document.createElement('tr');
+                const valueCell = document.createElement('td');
+                valueCell.textContent = item.value;
+                valueCell.style.fontWeight = "500";
+                const actionsCell = document.createElement('td');
+                actionsCell.className = "action-btns";
+                const editBtn = document.createElement('button');
+                editBtn.textContent = "✏️ Editar";
+                editBtn.className = "icon-btn edit-btn";
+                editBtn.addEventListener('click', () => requestEdit(item));
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = "🗑️ Eliminar";
+                deleteBtn.className = "icon-btn delete-btn";
+                deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+                row.appendChild(valueCell);
+                row.appendChild(actionsCell);
+                teamTableBody.appendChild(row);
+            });
+        }
+        
+        if(presentacionItems.length === 0) {
+            presentacionTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay presentaciones registradas</td></tr>';
+        } else {
+            presentacionTableBody.innerHTML = '';
+            presentacionItems.forEach(item => {
+                const row = document.createElement('tr');
+                const valueCell = document.createElement('td');
+                valueCell.textContent = item.value;
+                valueCell.style.fontWeight = "500";
+                const actionsCell = document.createElement('td');
+                actionsCell.className = "action-btns";
+                const editBtn = document.createElement('button');
+                editBtn.textContent = "✏️ Editar";
+                editBtn.className = "icon-btn edit-btn";
+                editBtn.addEventListener('click', () => requestEdit(item));
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = "🗑️ Eliminar";
+                deleteBtn.className = "icon-btn delete-btn";
+                deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(deleteBtn);
+                row.appendChild(valueCell);
+                row.appendChild(actionsCell);
+                presentacionTableBody.appendChild(row);
+            });
+        }
+    }
+    
+    if(isFirebaseInitialized && database) {
+        const inventarioRef = database.ref('inventory_final_v2');
+        inventarioRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if(data) {
+                const itemsArray = Object.values(data);
+                const skuItemsFilter = itemsArray.filter(item => item.type === 'sku').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const teamItemsFilter = itemsArray.filter(item => item.type === 'team').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                const presentacionItemsFilter = itemsArray.filter(item => item.type === 'presentacion').sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0));
+                
+                if(skuItemsFilter.length === 0) {
+                    skuTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay sabores registrados</td></tr>';
+                } else {
+                    skuTableBody.innerHTML = '';
+                    skuItemsFilter.forEach(item => {
+                        const row = document.createElement('tr');
+                        const valueCell = document.createElement('td');
+                        valueCell.textContent = item.value;
+                        const actionsCell = document.createElement('td');
+                        actionsCell.className = "action-btns";
+                        const editBtn = document.createElement('button');
+                        editBtn.textContent = "✏️ Editar";
+                        editBtn.className = "icon-btn edit-btn";
+                        editBtn.addEventListener('click', () => requestEdit(item));
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = "🗑️ Eliminar";
+                        deleteBtn.className = "icon-btn delete-btn";
+                        deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                        actionsCell.appendChild(editBtn);
+                        actionsCell.appendChild(deleteBtn);
+                        row.appendChild(valueCell);
+                        row.appendChild(actionsCell);
+                        skuTableBody.appendChild(row);
+                    });
+                }
+                
+                if(teamItemsFilter.length === 0) {
+                    teamTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay equipos registrados</td></tr>';
+                } else {
+                    teamTableBody.innerHTML = '';
+                    teamItemsFilter.forEach(item => {
+                        const row = document.createElement('tr');
+                        const valueCell = document.createElement('td');
+                        valueCell.textContent = item.value;
+                        const actionsCell = document.createElement('td');
+                        actionsCell.className = "action-btns";
+                        const editBtn = document.createElement('button');
+                        editBtn.textContent = "✏️ Editar";
+                        editBtn.className = "icon-btn edit-btn";
+                        editBtn.addEventListener('click', () => requestEdit(item));
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = "🗑️ Eliminar";
+                        deleteBtn.className = "icon-btn delete-btn";
+                        deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                        actionsCell.appendChild(editBtn);
+                        actionsCell.appendChild(deleteBtn);
+                        row.appendChild(valueCell);
+                        row.appendChild(actionsCell);
+                        teamTableBody.appendChild(row);
+                    });
+                }
+                
+                if(presentacionItemsFilter.length === 0) {
+                    presentacionTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay presentaciones registradas</td></tr>';
+                } else {
+                    presentacionTableBody.innerHTML = '';
+                    presentacionItemsFilter.forEach(item => {
+                        const row = document.createElement('tr');
+                        const valueCell = document.createElement('td');
+                        valueCell.textContent = item.value;
+                        const actionsCell = document.createElement('td');
+                        actionsCell.className = "action-btns";
+                        const editBtn = document.createElement('button');
+                        editBtn.textContent = "✏️ Editar";
+                        editBtn.className = "icon-btn edit-btn";
+                        editBtn.addEventListener('click', () => requestEdit(item));
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.textContent = "🗑️ Eliminar";
+                        deleteBtn.className = "icon-btn delete-btn";
+                        deleteBtn.addEventListener('click', () => requestDelete(item.id));
+                        actionsCell.appendChild(editBtn);
+                        actionsCell.appendChild(deleteBtn);
+                        row.appendChild(valueCell);
+                        row.appendChild(actionsCell);
+                        presentacionTableBody.appendChild(row);
+                    });
+                }
+            } else {
+                skuTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay sabores registrados</td></tr>';
+                teamTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay equipos registrados</td></tr>';
+                presentacionTableBody.innerHTML = '<tr><td colspan="2" class="empty-row">📭 No hay presentaciones registradas</td></tr>';
+            }
+        });
+    } else {
+        renderAllTables();
+    }
+    
+    if(!isFirebaseInitialized && (!localData || localData.length === 0)) {
+        localData = [
+            { id: generateId(), type: "sku", value: "Fresa Silvestre", createdAt: Date.now() },
+            { id: generateId(), type: "sku", value: "Mango Biche", createdAt: Date.now() },
+            { id: generateId(), type: "team", value: "Tiburones del Caribe", createdAt: Date.now() },
+            { id: generateId(), type: "team", value: "Dragones Rojos", createdAt: Date.now() },
+            { id: generateId(), type: "presentacion", value: "Botella 500ml", createdAt: Date.now() },
+            { id: generateId(), type: "presentacion", value: "Lata 355ml", createdAt: Date.now() }
+        ];
+        saveLocalData();
+        renderAllTables();
+    }
+</script>
+</body>
+</html>
